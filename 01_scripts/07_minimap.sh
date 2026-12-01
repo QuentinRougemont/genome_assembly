@@ -16,15 +16,15 @@
 #      REVISION:  ---
 #===============================================================================
 #global variable #
-if [ $# -lt 4  ]; then
+if [ $# -lt 5  ]; then
     echo "USAGE: $0 <ASSEMBLY> <READS> <TYPE> <assembler> (optional: <NCPU>)"
     echo -e "Expecting a least the first four following arguments: \n
         \t 1: <ASSEMBLY> : the path to the genome ASSEMBLY\n
         \t 2: <READS>    : the fastq/fasta of SMS read to align\n
         \t 3: <TYPE>     : Hifi or ONT a string stating wether data are frome pacbio-hifi (Hifi) or ONT (ONT)\n
         \t 4: <OUTFOLDER>: Output Folder for minimap \n
-        \n\t optionally: \n
         \t 5: <species> : a species name in cases of nano-raw/nano-hq \n
+        \n\t optionally: \n
         \t 6: <NCPU>    : optional: number of cpu to use \n"
     exit 1
 else
@@ -38,6 +38,7 @@ else
     echo -e "READS file is : $READS\n"
     echo -e "data TYPE is : $TYPE\n"
     echo -e "output folder is $OUTFOLDER\n"
+    echo -e "specie/strain is $SPECIES\n"
     echo -e "\n"
 fi
 source cpu_mem

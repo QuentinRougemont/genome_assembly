@@ -37,6 +37,7 @@ else
     buscotype=$7
 fi
 source cpu_mem
+source config
 #===============================================================================
 echo -e "\n\nrunning ONT genome assembly"
 echo "INFOLDER is $INFOLDER"
@@ -74,6 +75,39 @@ if [[ "${assembler,,}" == "flye" ]]; then
     #declare assembly for later:
     assembly="${OUTFOLDER}"/assembly.fasta
 
+elif [[ "${assembler,,}" == "hifiasm" ]];then
+    for fasta in "${OUTFOLDER}"/*.fasta
+    do
+        if [ ! -e "$fasta"  ]; then
+            if [ "$ploidy" == "1" ] ; then
+                hifiasm -o "${OUTFOLDER}"/"$SPECIES" \
+                    --primary \
+                    --ont \
+                    -t32 \
+                    "$FASTQ"
+                awk '/^S/{print ">"$2;print $3}' "${OUTFOLDER}"/"${SPECIES}".p_ctg.gfa \
+                    > "${OUTFOLDER}"/"${SPECIES}".p_ctg.fasta
+    	        assembly="${OUTFOLDER}"/"${SPECIES}".p_ctg.fasta 
+
+            elif [ "$ploidy" == "2" ] ; then
+                hifiasm -o "${OUTFOLDER}"/"$SPECIES" \
+                    --ont \
+                    -t32 \
+                    "$FASTQ"
+                awk '/^S/{print ">"$2;print $3}' "${OUTFOLDER}"/"${SPECIES}".bp.hap1.p_ctg.gfa \
+                    > "${OUTFOLDER}"/"${SPECIES}".hap1.fasta
+                awk '/^S/{print ">"$2;print $3}' "${OUTFOLDER}"/"${SPECIES}".bp.hap2.p_ctg.gfa \
+                    > "${OUTFOLDER}"/"${SPECIES}".hap2.fasta
+
+               #we will only consider the hap1 for basic stats:
+    	       assembly="${OUTFOLDER}"/"${SPECIES}".hap1.fasta 
+    	       assembly2="${OUTFOLDER}"/"${SPECIES}".hap2.fasta 
+
+            fi
+        else
+            echo The file "${OUTFOLDER}"/assembly.*.fasta already exist
+        fi
+    done
 elif [[ "${assembler,,}" == "canu" ]];then
     for fasta in "${OUTFOLDER}"/assembly.contigs.fasta
     do
@@ -110,7 +144,7 @@ elif [[ "${assembler,,}" == "shasta" ]];then
 elif [[ "${assembler,,}" == "raven" ]];then
     if [ ! -f "${OUTFOLDER}"/assembly.fasta  ]; then
         raven -t "$NCPUS_FLYE" \
-            $INFOLDER > "$OUTFOLDER"/assembly.fasta
+            "$INFOLDER" > "$OUTFOLDER"/assembly.fasta
      
         # Run BUSCO with different options based on the provided busco type argument
         busco -c "$NCPUS_BUSCO" --out_path "${OUTFOLDER}"/ \
@@ -141,24 +175,26 @@ else
     echo "quast already ok"
     echo -e "\n-------------------------------"
 fi
-      
-#===============================================================================
-compleasm.py download "${database}"
-
-if [ ! -s "${OUTFOLDER}"/compleasm/summary.txt ]
-then
-    #run
-    compleasm.py run -t "$NCPUS_COMPLEASM" \
-            -l "${database}" \
-            -a "${assembly}" \
-            -o "${OUTFOLDER}"/compleasm
-else
-    echo -e "\n-------------------------------"
-    echo "compleasm already ok "
-    echo -e "\n-------------------------------"
-fi
-
-#===============================================================================
+if [ "$ploidy" == 2 ] ; then
+    quast.py --threads 4 --eukaryote -o "${OUTFOLDER}"/quast "$assembly2" 
+ fi    
+##===============================================================================
+#compleasm.py download "${database}"
+#
+#if [ ! -s "${OUTFOLDER}"/compleasm/summary.txt ]
+#then
+#    #run
+#    compleasm.py run -t "$NCPUS_COMPLEASM" \
+#            -l "${database}" \
+#            -a "${assembly}" \
+#            -o "${OUTFOLDER}"/compleasm
+#else
+#    echo -e "\n-------------------------------"
+#    echo "compleasm already ok "
+#    echo -e "\n-------------------------------"
+#fi
+#
+##===============================================================================
 #===============================================================================
 eval "$(conda shell.bash hook)"
 conda activate busco6.1.0
@@ -177,9 +213,30 @@ do
             --out_path "${OUTFOLDER}"/ \
             -i "${assembly}" \
             -l "${database}" \
-            -m genome -f \
+            -m genome \
+            -f \
+            --skip_bbtools \
             "$genefinder"
     else
         echo "busco already ok"
     fi
 done 
+if [ "$ploidy" == 2 ] ; then
+    for file in "${OUTFOLDER}"/BUSCO_*/short*txt  
+    do
+        if [ ! -s "${file}" ] 
+        then
+            busco -c "$NCPUS_BUSCO" \
+                --out_path "${OUTFOLDER}"/ \
+                -i "${assembly2}" \
+                -l "${database}" \
+                -m genome \
+               --skip_bbtools \
+               -f \
+                "$genefinder"
+    else
+        echo "busco already ok"
+    fi
+    done 
+fi
+

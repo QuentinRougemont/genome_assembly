@@ -1,0 +1,17 @@
+#mamba env create -f Rcode.yml
+#conda activate Rcode
+name: Rcode
+channels:
+  - conda-forge
+dependencies:
+  - r-ggplot2
+  - r-cowplot
+  - r-gtsummary
+  - r-flextable
+  - r-rsvg 
+  - r-svglite
+  - r-tidyverse
+  - r-data.table  
+  - r-ggforce 
+  - r-magrittr
+#mamba create -n Rcode -c conda-forge r-ggplot2 r-cowplot r-gtsummary r-flextable r-rsvg r-rsvglite r-tidyverse r-data.table
