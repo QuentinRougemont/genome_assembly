@@ -99,14 +99,14 @@ elif [[ "${assembler,,}" == "hifiasm" ]];then
                 awk '/^S/{print ">"$2;print $3}' "${OUTFOLDER}"/"${SPECIES}".bp.hap2.p_ctg.gfa \
                     > "${OUTFOLDER}"/"${SPECIES}".hap2.fasta
 
-               #we will only consider the hap1 for basic stats:
-    	       assembly="${OUTFOLDER}"/"${SPECIES}".hap1.fasta 
-    	       assembly2="${OUTFOLDER}"/"${SPECIES}".hap2.fasta 
-
             fi
         else
             echo The file "${OUTFOLDER}"/assembly.*.fasta already exist
         fi
+        #we will only consider the hap1 for basic stats:
+    	assembly="${OUTFOLDER}"/"${SPECIES}".hap1.fasta 
+    	assembly2="${OUTFOLDER}"/"${SPECIES}".hap2.fasta 
+
     done
 elif [[ "${assembler,,}" == "canu" ]];then
     for fasta in "${OUTFOLDER}"/assembly.contigs.fasta
@@ -158,6 +158,7 @@ elif [[ "${assembler,,}" == "raven" ]];then
     assembly="${OUTFOLDER}"/assembly.fasta
 fi
 #run awk to get length 
+echo "computing assembly length"
 awk '/^>/ {if (seqlen){print seqlen}
      printf(">%s\t",substr($0,2)) ;seqlen=0;next;} 
     { seqlen += length($0)}END{print seqlen}' "$assembly"  > assembly_length.txt  
@@ -176,38 +177,27 @@ else
     echo -e "\n-------------------------------"
 fi
 if [ "$ploidy" == 2 ] ; then
-    quast.py --threads 4 --eukaryote -o "${OUTFOLDER}"/quast "$assembly2" 
- fi    
-##===============================================================================
-#compleasm.py download "${database}"
-#
-#if [ ! -s "${OUTFOLDER}"/compleasm/summary.txt ]
-#then
-#    #run
-#    compleasm.py run -t "$NCPUS_COMPLEASM" \
-#            -l "${database}" \
-#            -a "${assembly}" \
-#            -o "${OUTFOLDER}"/compleasm
-#else
-#    echo -e "\n-------------------------------"
-#    echo "compleasm already ok "
-#    echo -e "\n-------------------------------"
-#fi
-#
-##===============================================================================
+    if [ ! -s "${OUTFOLDER}"/quast2/report.pdf ]
+    then
+        quast.py --threads 4 --eukaryote -o "${OUTFOLDER}"/quast2 "$assembly2" 
+    else
+        echo -e "\n-------------------------------"
+        echo "quast already ok"
+        echo -e "\n-------------------------------"
+    fi
+fi
 #===============================================================================
 eval "$(conda shell.bash hook)"
 conda activate busco6.1.0
-
 # Run BUSCO with different options based on the provided busco type argument
 echo -e "\n-------------\nrunning busco\n-------------\n"
 #make command for busco gene finder:
 genefinder=$(echo "--""$buscotype" )
 
 #running busco:
-for file in "${OUTFOLDER}"/BUSCO_*/short*txt  
+for file in "${OUTFOLDER}"/BUSCO_"$(basename "${assembly}")"/short*txt
 do
-    if [ ! -s "${file}" ] 
+    if [ ! -s "${file}" ]
     then
         busco -c "$NCPUS_BUSCO" \
             --out_path "${OUTFOLDER}"/ \
@@ -222,9 +212,9 @@ do
     fi
 done 
 if [ "$ploidy" == 2 ] ; then
-    for file in "${OUTFOLDER}"/BUSCO_*/short*txt  
+    for file in "${OUTFOLDER}"/BUSCO_"$(basename "${assembly2}")"/short*txt
     do
-        if [ ! -s "${file}" ] 
+        if [ ! -s "${file}" ]
         then
             busco -c "$NCPUS_BUSCO" \
                 --out_path "${OUTFOLDER}"/ \

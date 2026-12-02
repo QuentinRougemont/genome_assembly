@@ -39,7 +39,7 @@ then
                   {printf(">%s\t",substr($0,2));} 
               else if(NR%4==2) print length "\t" gsub(/[GC]/, "")
               }' |\
-           awk '{print $0"\t"$3/$2}'  \
+           awk -F"\t" '{print $0"\t"$3/$2}'  \
            |gzip > "$OUTFOLDER"/"$BASE".len.gc.gz
      else
         echo "$fastq is not gzipped"
@@ -48,7 +48,7 @@ then
                   {printf(">%s\t",substr($0,2));} 
               else if(NR%4==2) print length "\t" gsub(/[GC]/, "")
               }' "$fastq" |\
-           awk '{print $0"\t"$3/$2}'  \
+           awk -F"\t" '{print $0"\t"$3/$2}'  \
            |gzip > "$OUTFOLDER"/"$BASE".len.gc.gz
      fi
 

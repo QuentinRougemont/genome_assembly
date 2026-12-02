@@ -8,14 +8,7 @@ source cpu_mem
 
 assembly=$1         #full path to the new genome assembly (fasta) file
 READS=$2            #from config file file
-
-if [[ "${datatype,,}" == "hifi" ]]; then
-   BASE0=$(basename "${READS}" )
-   BASE="${BASE0%%.*}"
-fi
-if [[ "${datatype,,}" == "nano-hq" ]]; then
-   BASE="${SPECIES}"
-fi
+BASE="${SPECIES}"
 
 #run awk to get length
 awk '/^>/ {if (seqlen){print seqlen}

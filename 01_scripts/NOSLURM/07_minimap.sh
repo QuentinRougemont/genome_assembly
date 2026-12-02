@@ -9,7 +9,7 @@ source cpu_mem
 #arguments from config file:
 echo "data type is "${datatype}" "
 echo "assembler is "${assembler}" "
-SPECIES="$species" #only for ONT 
+SPECIES="$SPECIES" #only for ONT 
 
 #external arguments
 assembly=$1         #full path to the new genome assembly (fasta) file
@@ -22,8 +22,6 @@ else
 fi
 
 NCPU=24
-SPECIES="" #will be ignore
-
 chmod +x ./01_scripts/07_minimap.sh
 if ! ./01_scripts/07_minimap.sh "${assembly}" "${READS}" "${datatype}" "${OUTFOLDER}" "${SPECIES}" "${NCPU}"
 then

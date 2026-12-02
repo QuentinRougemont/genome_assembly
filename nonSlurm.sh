@@ -68,7 +68,7 @@ if [[ "${datatype,,}" == "hifi" ]]; then
         "$SCRIPTPATH"/05_hifi_assembler.sh "${FASTQ}"  
 fi
 if [[ "${datatype,,}" == "nano-hq" ]]; then
-    if [[ "${assembler,,}" != "flye" ]] && [[ "${assembler,,}" != "canu" ]]; then
+    if [[ "${assembler,,}" != "flye" ]]  && [[ "${assembler,,}" != "canu" ]] && [[ "${assembler,,}" != "hifiasm" ]]; then
       echo "Invalid assembler type. Should be canu, flye "
       exit 1
     fi
@@ -109,6 +109,7 @@ if [[ "${datatype,,}" == "nano-hq" ]]; then
 
     "$SCRIPTPATH"/06_ONT_assembler.sh "${FASTQ}" 
 fi
+if [ "$ploidy" == 1 ] ; then
    if [[ "${assembler,,}" == "hifiasm" ]] && [ "$DORADO_CORRECT" = "NO" ]  ; then
        #if [[ "$keep_primary" = "YES"  ]] && [[ "$no_purge" = "YES" ]] ; then
 	if [ "$no_purge" = "YES" ] && [ "$keep_primary" = "YES" ] ; then
@@ -135,21 +136,47 @@ fi
    elif  [[ "${assembler,,}" == "canu" ]]  && [ "$DORADO_CORRECT" = "YES" ] ; then
        assembly=05_"${SPECIES}"_"${assembler}"_corrected/assembly.contigs.fasta
     fi
+fi
+if [ "$ploidy" == 2 ] ; then                                                                   
+    if [[ "${assembler,,}" == "hifiasm" ]] && [ "$DORADO_CORRECT" = "NO" ]  ; then              
+         if [ "$no_purge" = "YES" ] ; then                                                      
+            assembly=05_"${SPECIES}"_"${assembler}"_"$l"/"${SPECIES}".hap1.fasta                
+            assembly2=05_"${SPECIES}"_"${assembler}"_"$l"/"${SPECIES}".hap2.fasta               
+         elif [ "$no_purge" = "NO" ] ; then                                                     
+            assembly=05_"${SPECIES}"_"${assembler}"/"${SPECIES}".hap1.fasta                     
+            assembly2=05_"${SPECIES}"_"${assembler}"/"${SPECIES}".hap2.fasta                    
+                                                                                                
+         fi                                                                                     
+    elif [[ "${assembler,,}" == "hifiasm" ]] && [ "$DORADO_CORRECT" = "YES" ]  ; then           
+         if [ "$no_purge" = "NO" ] ; then                                                       
+            assembly=05_"${SPECIES}"_"${assembler}"_corrected_"$l"/"${SPECIES}".hap1.fasta      
+            assembly2=05_"${SPECIES}"_"${assembler}"_corrected_"$l"/"${SPECIES}".hap2.fasta     
+         elif [ "$no_purge" = "YES" ] ; then                                                    
+            assembly=05_"${SPECIES}"_"${assembler}"_corrected/"${SPECIES}".hap1.fasta           
+            assembly2=05_"${SPECIES}"_"${assembler}"_corrected/"${SPECIES}".hap2.fasta          
+                                                                                                
+         fi                                                                                     
+    fi                                                                                          
+fi                                                                                             
 
 #generic stuff -- Common to HiFi/ONT 
 echo -e "\n\n"
 printf '~%.0s' {1..70}
-echo fastq are $FASTQ
-echo assembly is $assembly
+echo -e "\nfastq are $FASTQ"
+echo -e "assembly is $assembly\n"
 
 echo "submitting minimap and depth/mapq code"
 "$SCRIPTPATH"/07_minimap.sh "${assembly}" "$FASTQ"  
 printf '~%.0s' {1..70}
 #run merryl here
 echo -e "\nsubmtting merryl" 
-"$SCRIPTPATH"/11_merryl.sh "$SPECIES" "$FASTQ" "$total_len"  
+"$SCRIPTPATH"/11_merryl.sh "$assembly" "$FASTQ" 
 echo -e "\nsubmitting merqury"
-"$SCRIPTPATH"/12_merqury.sh "$assembly" "$FASTQ"  "$assembler"  
+if [ "$ploidy" == 1 ] ; then
+    "$SCRIPTPATH"/12_merqury.sh "$assembly" "$FASTQ"
+elif [ "$ploidy" == 2 ] ; then
+    "$SCRIPTPATH"/12_merqury_diploid.sh "$assembly" "$assembly2" "$FASTQ"
+fi
 
 if [ "${removeLowQualContigs}" = "YES" ] ; then
    echo "cleaning removing low quality scaffold" 

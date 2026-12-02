@@ -72,7 +72,7 @@ fi
 if [ "$filesize" -lt "$minsize" ]
 then
     echo "running chopper"
-    for fastq in "$INFOLDER"/*f*q.gz 
+    for fastq in "$INFOLDER"/*f*q* 
     do
        name=$(basename "${fastq}" )
        echo "$name"  

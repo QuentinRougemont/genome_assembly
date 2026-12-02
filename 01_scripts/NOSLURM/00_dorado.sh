@@ -1,15 +1,4 @@
 #!/bin/bash - 
-#SBATCH --account=youraccount
-#SBATCH --time=46:00:00
-#SBATCH --job-name=dorado
-#SBATCH --output=log_dorado-%J.out
-#SBATCH --nodes=1
-#SBATCH --gpus=1
-#SBATCH -p gpu
-#SBATCH --mem-per-gpu=180G
-
-# Move to directory where job was submitted
-cd $SLURM_SUBMIT_DIR
 #===============================================================================
 set -o nounset                              # Treat unset variables as an error
 #===============================================================================

@@ -8,7 +8,7 @@ invisible(lapply(packages, suppressWarnings(suppressMessages(suppressPackageStar
 
 argv <- commandArgs(T)
  
-a <- read.table(argv[1])
+a <- read.table(argv[1],sep="\t")
 dir <- dirname(argv[1])
 
 means <- data.frame(t(colMeans(a[,c(2,4)])))

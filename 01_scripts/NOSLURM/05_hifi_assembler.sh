@@ -2,8 +2,6 @@
 #===============================================================================
 set -o nounset                              # Treat unset variables as an error
 #===============================================================================
-#activate any conda env if necessary
-conda activate assembly_env
 
 source config #a filer with genomesize, data type, fastq/pod5, basename etc ploidy
 source cpu_mem
