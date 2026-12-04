@@ -8,14 +8,32 @@ several quality checks: **QV**, **K-mer multicplicity**, genome-scope plot, **bu
 
  * HiFi-only data 
 
- * ONT only (Q20) 
+ * ONT R10 only (Q20) 
 
- * ONT + illumina 
+ * ONT (R9)  + illumina (deprecated) 
  
 
 ## Workflow overview:  
   ![Figure1](https://github.com/QuentinRougemont/genome_assembly/blob/main/pictures/Figure1.png)  
 
+
+## steps:
+
+
+ ```
+ steps: 
+ 1 - plot GC% and read length
+ 2 - Jellyfish and genomeScope are used to build a DB of K-mer, estimate heterozygosity and genome size
+ 3 - assembly performed with Hifiasm (default parameters)
+ 4 - statistics are obtained with quast and busco
+ 5 - Kmer database build with meryl
+ 6 - merqury plot perform and assessment of QV
+ 7 - plot of GC on contigs
+ 8 - raw ONT reads are mapped back to the assembly to assess MAPQ and Depth
+ 9 - screen for contaminant and adapters with FCS_GX
+10 - look for telomeres (not implemented yet)
+11 - search mtDNA  (not implemented yet)
+```
 
 
 ### Tested on linux, 
@@ -51,8 +69,16 @@ mamba env create -f busco_env.yml
 
 #and for non-conda dependencies in a fixed folder in your /home: 
 bash ./dependencies.sh
-```
 
+* WARNING* 
+Sometime the assembly_env fails due to the R packages and magick dependencies. 
+In this case I recommand installing the Rcode separately:
+mamba env crean -n Rcode -f Rcode.yml
+
+#and reinstall the assembly_env after commenting all r-packages from the ymlm
+
+
+```
 **Note:** this will create a folder call "softs" to install non conda dependencies (i.e. Jellyfish, Compleasm, Dorado, CRAQ)
 
 
@@ -113,6 +139,85 @@ Visualisation (optional)
 
 # Quick start: 
 
+
+put all your options and path to input in the **config** file
+
+this config file should be self explanatory: 
+
+```sh
+#file containing parameter for genome assembly:
+#INPUT CONFIGURATION ----------------------------------------------------------------------
+datatype="nano-hq" #either: 'nano-hq', 'nano-raw', 'hifi'
+SPECIES=""                 #an id/name for the species/strain/etc : eg. fungi001
+
+#OTHER COMPULSORY PARAMETERS ---------------------------------------------------------------
+assembler="flye"           #either: (1) flye, (2) hifiasm, (3) canu
+genomesize="30000000"      #integer: size of the genome in base pair
+ploidy="1"                 #integer: '1' for haploid, '2' for diploid
+buscodatabase="microbotryomycetes_odb12.2"    #busco database to choose 
+                                              #can be obtained through :
+                                              #busco --list-dataset 
+                                              #eg: basidiomycota
+buscotype="miniprot"       #Type for Busco : (1) augustus  (2) metaeuk (3) miniprot
+
+#OPTIONAL: 
+#FASTQ=""                  #optional: full path to a fastq.gz in case of already basecaled nano or hifi file
+
+#--------------------------------------------------------------------------------------------
+#HiFi ONLY compulsory parameters: 
+BAM=""             #RAW HiFi only : the bam file
+#HiFi optional:
+keep_primary=""     #for hifiasm : string: YES/NO - if YES only the primary assembly is kept (usefull for haploid) ?
+no_purge=""         #for hifiasm : string: YES/NO - if NO: this set -l0 option to disable the purging duplication step
+
+#--------------------------------------------------------------------------------------------
+#ONT ONLY compulsory parameters:
+pod5="$(pwd)/pod5/"       #RAW nano only: folder containing the raw 'pod5'
+MODEL="dna_r10.4.1_e8.2_400bps_sup@v5.2.0"  #a model for basecalling: 
+                                            #ex: dna_r10.4.1_e8.2_400bps_sup@v4.3.0 
+                                            #models are available at:
+                                            #https://software-docs.nanoporetech.com/dorado/latest/models/list/
+
+#OPTIONAL ONT
+DORADO_CORRECT="YES"       # string: YES/NO to specify if
+                           #  HERRO correction of ONT read should be performed
+                           # Detail on HERRO correction is availabl here:
+                           # https://github.com/lbcb-sci/herro
+#-------------------------------------------------------------------------------------------
+#OPTIONAL QUALITY FILTERING ----------------------------------------------------------------
+removeLowQualContigs="YES" #sting YES/NO to specify if contig whose proportion of read with 
+                           #MAPQ = 0 should be removed if they exceed a given threshold 
+                           #
+threshold=0.9              #remove contig whose at least $threshold of supporting reads have MAPQ = 0 
+                           #according to minimap2 mapping
+
+
+#OPTIONAL FOR FSC-GX ONLY:
+taxid=""                  #An ID for the studied taxon (e.g: 4751 for fungi)
+gxdb=""                   #path to fcs-gx database (must be installed before) 
+```
+
+
+## Without SLURM :
+
+launch the nonSlurm.sh code:
+```sh
+./nonSlurm.sh 2>&1 |tee logAssembly
+```
+
+## With SLURM (beta): 
+
+launch SlurmAssemblysimple.sh: 
+this will launch all code and their dependencies (available in : `./01_scripts/SLURM/` ).
+
+Note: you may need to edit the header of the SLURM scripts for each codes
+
+```
+./SlurmAssembly_simple.sh 
+```
+
+
+## OLD WAY (deprecated) 
 after successfull installation provide your input data as arguments to the script `./assembly_flow.sh` 
 option are as follows: 
 
@@ -136,7 +241,9 @@ see details by running the following command:
 	
 ```
 
-# Concrete Example
+
+
+# Concrete Example (deprecated)
 
 **Assembling nano-raw (old chemistry + illumina):** 
 
