@@ -217,6 +217,9 @@ Note: you may need to edit the header of the SLURM scripts for each codes
 ```
 
 
+
+#-------------------------------------------------------------------------------------
+# THE SECTION BELOW IS DEPRECATED 
 ## OLD WAY (deprecated) 
 after successfull installation provide your input data as arguments to the script `./assembly_flow.sh` 
 option are as follows: 
